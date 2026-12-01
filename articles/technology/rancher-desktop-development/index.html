@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rancher Desktopで始めるコンテナ開発入門 — yotalab</title>
+<meta name="description" content="コンテナの概念とメリットから、Rancher Desktopの設定、Dockerfile・Composeの作成、ビルド・起動・コード編集まで。小さなWebアプリで学ぶ全11章の入門記事。">
+<link rel="stylesheet" href="../../article.css"><link rel="stylesheet" href="article.css"><link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml"><script src="/assets/site-header.js" defer></script></head>
+<body><div data-site-header></div><header class="article-hero"><p class="eyebrow">Containers / Rancher Desktop</p><h1>Rancher Desktopで始める<br>コンテナ開発入門</h1><p class="lead">仕組みを知り、環境を作り、コードを編集する。<br>小さなWebアプリで、開発の一通りを体験しよう。</p><p class="series-tag">2026年10月27日 · 全11章 · サンプル付き</p></header><main id="main-content">
+<nav class="toc tile-inner" aria-label="記事の目次"><h2>目次</h2><ol><li><a href="#benefits">コンテナで開発すると何がうれしいのか</a></li><li><a href="#containers">コンテナの仕組みと、ほかの開発環境との違い</a></li><li><a href="#rancher">Rancher Desktopとは何か</a></li><li><a href="#setup">Rancher Desktopをインストール・設定する</a></li><li><a href="#files">サンプルアプリと必要なファイルを用意する</a></li><li><a href="#build">イメージをビルドしてコンテナを起動する</a></li><li><a href="#compose">Docker Composeで開発環境をまとめる</a></li><li><a href="#edit">コードを編集して変更を反映する</a></li><li><a href="#storage">データを保存する仕組みを理解する</a></li><li><a href="#troubleshooting">よくあるエラーと調べ方</a></li><li><a href="#workflow">普段の開発手順をおさらいする</a></li></ol></nav><section id="benefits" class="tile section tile-light"><div class="tile-inner"><p class="section-eyebrow">CHAPTER 01</p><h2>コンテナで開発すると何がうれしいのか</h2><p>「手順どおりにインストールしたのに動かない」「別のプロジェクトとPythonのバージョンが合わない」。開発を始める前の環境づくりには、意外と時間がかかります。コンテナは、アプリとその実行に必要な環境をまとめて扱うための仕組みです。</p>
+<p>この記事ではRancher Desktopを使い、小さなWebアプリをコンテナで動かします。手元のエディタでコードを書き換え、ブラウザで変更を確認できるところまで進めます。ホスト側にPythonをインストールする必要はありません。</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="メリットの一覧"><table><thead><tr><th scope="col">メリット</th><th scope="col">具体例</th></tr></thead><tbody><tr><td>環境を共有しやすい</td><td>Pythonのバージョンやライブラリの導入手順をファイルで共有できる。</td></tr><tr><td>プロジェクトごとに分離できる</td><td>あるアプリはPython 3.13、別のアプリは別バージョンで動かせる。</td></tr><tr><td>作り直しやすい</td><td>手作業で入れた設定を思い出す代わりに、定義ファイルから環境を再構築できる。</td></tr></tbody></table></div><p>ただし、コンテナにすれば環境差が完全になくなるわけではありません。CPUの種類、マウントしたファイルの権限、外部サービスの設定などは影響します。イメージの保管にはディスク容量が必要で、アプリを動かす分のメモリやCPUも使います。</p>
+</div></section>
+<section id="containers" class="tile section tile-soft"><div class="tile-inner"><p class="section-eyebrow">CHAPTER 02</p><h2>コンテナの仕組みと、ほかの開発環境との違い</h2><p>コンテナは、プロセスから見えるファイルやネットワークなどを分離して実行します。一般的なLinuxコンテナはLinuxのカーネルを共有し、コンテナごとにOS全体を起動するわけではありません。Rancher Desktopでは、macOS／LinuxはLinux仮想マシン、WindowsはWSL 2のLinux環境の中でコンテナが動きます。Linux上でもRancher Desktopは仮想マシンを使うため、ホストで直接動かすDocker Engineとは構成が異なります。</p>
+
+<figure class="rd-figure" aria-labelledby="diagram-architecture"><div class="rd-figure-heading"><span class="rd-figure-no">図 01</span><h3 id="diagram-architecture">コンテナは、PCのどこで動く？</h3></div><div class="rd-boundary rd-host"><span class="rd-label">自分のPC</span><div class="rd-grid rd-two"><div class="rd-card rd-blue"><span class="rd-label">編集する</span><strong>エディタ</strong><p>ソースコードを保存する。</p></div><div class="rd-card rd-blue"><span class="rd-label">表示を確かめる</span><strong>ブラウザ</strong><p>PCの8000番ポートへ接続する。</p></div></div><div class="rd-boundary rd-linux"><span class="rd-label">Rancher Desktopが用意するLinux環境</span><p class="rd-boundary-note">macOS・Linux：仮想マシン ／ Windows：WSL 2</p><div class="rd-engine">Moby / dockerd <span>コンテナの作成・実行を管理</span></div><div class="rd-grid rd-two"><div class="rd-card "><span class="rd-label">コンテナ A</span><strong>Webアプリ</strong><p>Python ＋ Flask ＋ アプリ本体</p></div><div class="rd-card rd-muted"><span class="rd-label">コンテナ B</span><strong>データベース</strong><p>DBを追加するときの例。今回は使わない。</p></div></div><div class="rd-kernel">共通のLinuxカーネル</div></div></div><figcaption>箱の内側が実行される場所です。エディタやブラウザはPC側で使い、アプリのプロセスはLinux環境内のコンテナで動きます。</figcaption></figure>
+
+<div class="table-scroll" tabindex="0" role="region" aria-label="方法の一覧"><table><thead><tr><th scope="col">方法</th><th scope="col">分けられる範囲・特徴</th><th scope="col">向いている場面</th></tr></thead><tbody><tr><td>直接インストール</td><td>PCに実行環境を入れる。手軽だが複数バージョンの管理が必要。</td><td>小さなスクリプトや単一の開発環境。</td></tr><tr><td>言語の仮想環境</td><td>Pythonのvenvなど。主に言語の依存ライブラリを分ける。</td><td>同じOS上でライブラリを整理したいとき。</td></tr><tr><td>仮想マシン</td><td>ゲストOSとカーネルごと用意する。</td><td>OS自体の検証や、異なるOS環境が必要なとき。</td></tr><tr><td>コンテナ</td><td>実行環境をイメージにまとめ、プロセスとして起動する。</td><td>チーム開発、WebアプリとDBの組み合わせ。</td></tr></tbody></table></div><p><strong>イメージ</strong>は実行環境のひな型で、<strong>コンテナ</strong>はイメージから作った実行単位です。一つのイメージから複数のコンテナを作れます。イメージを書き換えるのではなく、コンテナごとの書き込み領域に変更が入ります。</p>
+
+<figure class="rd-figure" aria-labelledby="diagram-build"><div class="rd-figure-heading"><span class="rd-figure-no">図 02</span><h3 id="diagram-build">「作る」と「動かす」は別の操作</h3></div><div class="rd-pipeline"><div class="rd-card rd-blue"><span class="rd-label">01 · 作り方</span><strong>Dockerfile</strong><p>ベース環境・依存関係・起動方法を記述。</p></div><div class="rd-arrow"><span aria-hidden="true">↓</span><small>docker build</small></div><div class="rd-card "><span class="rd-label">02 · ひな型</span><strong>イメージ</strong><p>Python・Flask・コードをまとめたもの。</p></div><div class="rd-arrow"><span aria-hidden="true">↓</span><small>docker run</small></div><div class="rd-card rd-amber"><span class="rd-label">03 · 実行する</span><strong>コンテナ</strong><p>イメージから作られ、アプリが動く。</p></div></div><div class="rd-inline-note"><strong>同じひな型から、何個でも。</strong><span>一つのイメージから、独立した複数のコンテナを作れます。</span></div><figcaption>ビルドが完了しただけではアプリは動きません。コンテナを作成・起動して、初めてアプリにアクセスできるようになります。</figcaption></figure>
+
+</div></section>
+<section id="rancher" class="tile section tile-light"><div class="tile-inner"><p class="section-eyebrow">CHAPTER 03</p><h2>Rancher Desktopとは何か</h2><p>Rancher Desktopは、PC上にコンテナの実行環境と管理画面を用意するオープンソースのアプリです。Docker Desktopも同じくローカルのコンテナ開発に使うアプリですが、別の製品です。また、複数のKubernetesクラスターを管理する「Rancher」とも役割が異なります。詳しくは<a href="https://docs.rancherdesktop.io/1.24/faq/">公式FAQ</a>を参照してください。</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="名前の一覧"><table><thead><tr><th scope="col">名前</th><th scope="col">この記事での役割</th></tr></thead><tbody><tr><td>Rancher Desktop</td><td>Linux環境やコンテナエンジンを用意し、管理するアプリ。</td></tr><tr><td>Moby / dockerd</td><td>Mobyはコンテナ関連のオープンソースプロジェクト。Rancher Desktopでは、そのdockerdを使うエンジンを選べる。</td></tr><tr><td>dockerコマンド</td><td>エンジンにビルドや起動を依頼する操作窓口。</td></tr><tr><td>Dockerfile</td><td>イメージの作り方を記述するファイル。</td></tr><tr><td>Docker Compose</td><td>サービスの起動設定をYAMLでまとめて管理するツール。</td></tr><tr><td>レジストリ</td><td>イメージを取得・配布する場所。Docker Hubなど。</td></tr></tbody></table></div><p>Rancher Desktopでは、コンテナエンジンに<strong>Moby（dockerd）</strong>か<strong>containerd</strong>を選べます。この記事では、dockerコマンドとDocker Composeを使えるMobyを選びます。containerdでは主にnerdctlを使うため、以下の操作手順とは分けて考えてください。<a href="https://docs.rancherdesktop.io/1.24/ui/preferences/container-engine/general/">エンジン設定の公式説明</a>。</p>
+<p>つまり、Rancher Desktopを使っていてもDockerfileやdockerコマンドは登場します。Docker Desktopのインストールは、この手順には必要ありません。</p>
+</div></section>
+<section id="setup" class="tile section tile-soft"><div class="tile-inner"><p class="section-eyebrow">CHAPTER 04</p><h2>Rancher Desktopをインストール・設定する</h2><p>PCにRancher Desktop、コードを編集するエディタ、ブラウザを用意します。初回は本体やベースイメージ、ライブラリの取得にインターネット接続が必要です。会社のPCでは、利用を認められたインストール方法に従ってください。</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="OSの一覧"><table><thead><tr><th scope="col">OS</th><th scope="col">準備のポイント</th></tr></thead><tbody><tr><td>macOS</td><td>公式配布のDMGを開き、アプリをApplicationsに移動して起動します。CPUに対応する配布物を選びます。</td></tr><tr><td>Windows</td><td>WSL 2と仮想化の利用条件を確認し、公式インストーラーで導入します。再起動を求められた場合は実施します。</td></tr><tr><td>Linux</td><td>ディストリビューションに対応するパッケージと、仮想化に必要な条件を確認します。</td></tr></tbody></table></div><p>対応OSやシステム要件は変わるため、導入時には<a href="https://docs.rancherdesktop.io/1.24/getting-started/installation/">公式インストールガイド</a>を確認してください。この記事はRancher Desktop 1.24系の公式ドキュメントに基づく、1.x系向けの手順です。バージョンによって名称や配置が異なることがあります。</p>
+<ol><li>Rancher Desktopを起動し、初期設定を進めます。</li><li>設定の「Container Engine」で <strong>dockerd (moby)</strong> を選びます。</li><li>今回はKubernetesを使わないので、Kubernetes設定の <strong>Enable Kubernetes</strong> をオフにします。</li><li>設定を適用し、エンジンの起動が完了するまで待ちます。</li><li>新しいターミナルを開き、次のコマンドを実行します。</li></ol><pre><code class="language-bash">docker version
+docker compose version
+docker context ls</code></pre>
+<p><code>docker version</code> でClientとServerの両方が表示されれば、エンジンに接続できています。Clientだけの表示では接続確認は完了していません。Serverが表示されても、意図したRancher Desktopへの接続かを接続先の一覧と合わせて確認します。<code>docker context ls</code> は接続先の一覧で、現在の接続先に <code>*</code> が付きます。</p>
+<p>ほかのDocker環境の接続先が選ばれている場合は、一覧に <code>rancher-desktop</code> があることを確認してから切り替えます。</p>
+<pre><code class="language-bash">docker context use rancher-desktop</code></pre>
+<p>コマンドが見つからない場合は、Rancher DesktopのコマンドラインツールのPATH設定を確認し、ターミナルを開き直します。Docker Desktopを使っていた場合は終了してから作業してください。既存のコンテナを別エンジンへ自動で引き継げるわけではありません。</p>
+</div></section>
+<section id="files" class="tile section tile-light"><div class="tile-inner"><p class="section-eyebrow">CHAPTER 05</p><h2>サンプルアプリと必要なファイルを用意する</h2><p>PythonのWebフレームワークFlaskで、1ページだけ表示するアプリを作ります。macOSでは自分のホームフォルダ（/Users/ユーザー名）、Linuxではホームフォルダ（/home/ユーザー名）の中に作業場所を用意してください。標準で共有される範囲の外では、追加の共有設定が必要になる場合があります。Windowsでは自分のユーザーフォルダ内を使うと管理しやすくなります。共有範囲は<a href="https://docs.rancherdesktop.io/1.24/faq/">公式FAQ</a>を参照してください。ターミナルはmacOS／Linuxのシェル、またはWindowsのPowerShellを想定しています。以下の作成コマンドは、作業場所に移動してから実行します。以降のビルド・Composeコマンドは、作成したrancher-demoフォルダ内で実行します。</p>
+<pre><code class="language-bash">mkdir rancher-demo
+cd rancher-demo</code></pre>
+<p>エディタで次の5ファイルを作ってください。<code>Dockerfile</code> は拡張子なし、YAMLのインデントはスペースでそろえ、ファイルはUTF-8で保存します。<a href="sample.zip" download>サンプル一式をダウンロード</a>して展開することもできます。ZIPにはrancher-demoフォルダが入っているため、ダウンロードした場合は展開されたフォルダをエディタで開き、ターミナルでもそのフォルダへ移動してください。</p>
+<pre><code class="language-text">rancher-demo/
+├── app.py
+├── requirements.txt
+├── Dockerfile
+├── .dockerignore
+└── compose.yaml</code></pre>
+
+<figure class="rd-figure" aria-labelledby="diagram-files"><div class="rd-figure-heading"><span class="rd-figure-no">図 03</span><h3 id="diagram-files">5つのファイルを、役割で整理する</h3></div><div class="rd-grid rd-two"><div class="rd-file-group"><span class="rd-label">アプリの内容</span><div class="rd-card rd-blue"><span class="rd-label">何をする？</span><strong>app.py</strong><p>URLにアクセスしたときの処理。</p></div><div class="rd-card rd-blue"><span class="rd-label">何が必要？</span><strong>requirements.txt</strong><p>インストールするPythonライブラリ。</p></div></div><div class="rd-file-group"><span class="rd-label">環境の作成と起動</span><div class="rd-card "><span class="rd-label">どう作る？</span><strong>Dockerfile</strong><p>イメージを作る手順。</p></div><div class="rd-card "><span class="rd-label">何を送らない？</span><strong>.dockerignore</strong><p>ビルド対象から除外するファイル。</p></div><div class="rd-card rd-amber"><span class="rd-label">どう動かす？</span><strong>compose.yaml</strong><p>ポート・共有フォルダ・起動コマンド。</p></div></div></div><figcaption>アプリの処理、実行環境の作り方、起動時の設定を分けて持ちます。変更する目的から、編集すべきファイルを選べます。</figcaption></figure>
+<h3>app.py：アプリ本体</h3><pre><code class="language-python">from flask import Flask
+
+app = Flask(__name__)
+
+@app.get(&quot;/&quot;)
+def index():
+    return &quot;&lt;h1&gt;Hello, Rancher Desktop!&lt;/h1&gt;&lt;p&gt;コンテナで動いています。&lt;/p&gt;&quot;</code></pre>
+<p>ルートURLへのアクセスにHTMLを返します。Flaskの起動はDockerfile側のコマンドで行います。</p>
+<h3>requirements.txt：依存ライブラリ</h3><pre><code class="language-text">Flask&gt;=3.1,&lt;4</code></pre>
+<p>Flask 3.1以上、4未満を指定します。この例は説明用の範囲指定です。チームで厳密な再現性が必要な場合は、間接依存も含めたバージョン固定やロックファイルを使います。</p>
+<h3>Dockerfile：イメージの作り方</h3><pre><code class="language-dockerfile">FROM python:3.13-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app.py .
+EXPOSE 5000
+CMD [&quot;flask&quot;, &quot;--app&quot;, &quot;app&quot;, &quot;run&quot;, &quot;--host=0.0.0.0&quot;, &quot;--port=5000&quot;]</code></pre>
+<h3>.dockerignore：ビルドに送らないファイル</h3><pre><code class="language-text">.git
+.venv
+__pycache__
+*.pyc
+.env</code></pre>
+<p>ローカルの仮想環境やGitの履歴などを、ビルドに使うファイルの集合（ビルドコンテキスト）から除外します。<code>.gitignore</code> とは別の仕組みです。秘密情報をイメージに含めないことも大切です。ただし、.dockerignoreが除外するのはビルド対象です。後述のバインドマウントでは、除外したファイルも共有フォルダ内にあればコンテナから見えます。</p>
+<h3>compose.yaml：起動設定</h3><pre><code class="language-yaml">services:
+  web:
+    build: .
+    ports:
+      - &quot;127.0.0.1:8000:5000&quot;
+    volumes:
+      - .:/app
+    command: flask --app app run --debug --host=0.0.0.0 --port=5000</code></pre>
+<p>この内容は第7章で説明します。今回は環境変数ファイルを使わないので、<code>.env</code> は不要です。設定が増えたら <code>environment</code> や <code>env_file</code> を検討し、共有用には値を伏せた <code>.env.example</code> を用意します。Composeの <code>.env</code> は主にYAML内の変数展開に使われ、置くだけですべての値がコンテナへ渡るわけではありません。</p>
+</div></section>
+<section id="build" class="tile section tile-soft"><div class="tile-inner"><p class="section-eyebrow">CHAPTER 06</p><h2>イメージをビルドしてコンテナを起動する</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Dockerfileの命令の一覧"><table><thead><tr><th scope="col">Dockerfileの命令</th><th scope="col">何をするか</th></tr></thead><tbody><tr><td>FROM</td><td>Pythonを含むベースイメージを取得する。タグは更新されるため、完全固定にはdigest指定などを検討する。</td></tr><tr><td>WORKDIR</td><td>以降の作業場所を /app にする。</td></tr><tr><td>COPY requirements.txt / RUN</td><td>依存定義をコピーし、イメージ内へFlaskをインストールする。</td></tr><tr><td>COPY app.py</td><td>アプリをイメージへコピーする。</td></tr><tr><td>EXPOSE</td><td>使用予定のポートを記す。これだけではPC側へ公開されない。</td></tr><tr><td>CMD</td><td>コンテナ起動時の既定コマンドを指定する。</td></tr></tbody></table></div><p>依存定義を先にコピーするのは、アプリ本体だけを変えたときに、ライブラリを導入する層のビルドキャッシュを再利用しやすくするためです。PC側にFlaskを入れる操作ではありません。</p>
+<pre><code class="language-bash">docker build -t rancher-demo:dev .</code></pre>
+<p><code>-t</code> はイメージの名前とタグ、最後の <code>.</code> は現在のフォルダをビルドコンテキストにする指定です。初回はベースイメージなどのダウンロードに時間がかかります。ビルドが終わっても、アプリはまだ起動していません。</p>
+<pre><code class="language-bash">docker run --name rancher-demo-web -p 127.0.0.1:8000:5000 rancher-demo:dev</code></pre>
+<p>ブラウザで <a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a> を開きます。「Hello, Rancher Desktop!」と表示されれば成功です。PCの8000番からコンテナの5000番へ転送しています。<code>127.0.0.1</code> の指定で、公開先を自分のPCに限定しています。</p>
+
+<figure class="rd-figure" aria-labelledby="diagram-ports"><div class="rd-figure-heading"><span class="rd-figure-no">図 04</span><h3 id="diagram-ports">8000番から5000番へ、入口をつなぐ</h3></div><div class="rd-port-rule"><code><span>127.0.0.1</span>:<b>8000</b>:<em>5000</em></code><div><span>PCの公開先</span><span>PCのポート</span><span>コンテナのポート</span></div></div><div class="rd-pipeline rd-port-flow"><div class="rd-card rd-blue"><span class="rd-label">PC側</span><strong>ブラウザ → 8000番</strong><p>http://127.0.0.1:8000/</p></div><div class="rd-arrow"><span aria-hidden="true">↓</span><small>ポート転送</small></div><div class="rd-card "><span class="rd-label">コンテナ側</span><strong>5000番 → Flask</strong><p>0.0.0.0:5000 で待ち受ける。</p></div></div><figcaption>ブラウザに入力するのはPC側の8000番です。EXPOSEの記述だけではこの転送は作られず、docker runの-pやComposeのportsで設定します。</figcaption></figure>
+<p>アプリ側の <code>--host=0.0.0.0</code> は、コンテナの外から届く通信を受けるための設定です。コンテナ内で <code>127.0.0.1</code> だけを待ち受けると、ポートを転送しても接続できません。</p>
+<p>起動したターミナルにはログが表示されます。別のターミナルで次の操作もできます。</p>
+<pre><code class="language-bash">docker ps
+docker logs rancher-demo-web
+docker stop rancher-demo-web
+docker rm rancher-demo-web</code></pre>
+<p>上から、実行中の一覧・ログ確認・停止・削除です。ここで作ったコンテナを停止・削除して8000番ポートを空けてから、次のComposeの手順へ進みます。イメージは削除されないので、残したままで構いません。</p>
+</div></section>
+<section id="compose" class="tile section tile-light"><div class="tile-inner"><p class="section-eyebrow">CHAPTER 07</p><h2>Docker Composeで開発環境をまとめる</h2><p>毎回長い起動コマンドを打つ代わりに、<code>compose.yaml</code> に設定を保存します。今回はWebアプリ一つですが、将来DBを加える場合もサービスとして定義できます。古い記事の <code>docker-compose</code> ではなく、この記事では <code>docker compose</code> を使います。</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="設定の一覧"><table><thead><tr><th scope="col">設定</th><th scope="col">意味</th></tr></thead><tbody><tr><td>services.web</td><td>webという名前のサービスを定義する。コンテナ名そのものとは限らない。</td></tr><tr><td>build: .</td><td>compose.yamlがあるフォルダを基準に、Dockerfileからイメージを作る。</td></tr><tr><td>ports</td><td>PCの127.0.0.1:8000をコンテナの5000番へ接続する。</td></tr><tr><td>volumes</td><td>compose.yamlがあるフォルダ全体を、コンテナの /app へバインドマウントする。</td></tr><tr><td>command</td><td>DockerfileのCMDを上書きし、自動リロード付きの開発サーバーを動かす。</td></tr></tbody></table></div><pre><code class="language-bash">docker compose up --build</code></pre>
+<p>ログにサーバーの待ち受け開始が表示されたら、ブラウザで <a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a> を開きます。ログを表示したままにする場合はこのまま使い、終了時はCtrl+Cで停止します。バックグラウンドで起動したい場合は <code>docker compose up -d --build</code> を使います。バックグラウンド起動のコマンドが完了しても、アプリの起動準備や正常動作まで保証するわけではありません。ログとブラウザ表示を確認してください。次の管理コマンドは別のターミナルから実行できます。</p>
+<pre><code class="language-bash">docker compose ps
+docker compose logs --tail=100 web
+docker compose exec web python --version
+docker compose exec web sh</code></pre>
+<p><code>exec</code> は起動中のコンテナ内でコマンドを実行します。最後の <code>sh</code> はコンテナ内のシェルに入る操作です。<code>exit</code> で抜けます。Pythonだけの確認なら、シェルに入らず1行で実行できます。</p>
+<pre><code class="language-bash">docker compose down</code></pre>
+<p>作業を終えるときは <code>down</code> でコンテナとComposeが作ったネットワークを削除します。通常、ビルド済みイメージと名前付きボリュームは残ります。Composeの各操作は、同じプロジェクトのフォルダで行ってください。</p>
+</div></section>
+<section id="edit" class="tile section tile-soft"><div class="tile-inner"><p class="section-eyebrow">CHAPTER 08</p><h2>コードを編集して変更を反映する</h2><p>Composeでアプリを起動したまま、PC上の <code>app.py</code> をエディタで開きます。コンテナ内にエディタを入れる必要はありません。返す文字列を次のように変更し、保存してください。</p>
+<pre><code class="language-python">return &quot;&lt;h1&gt;編集できました！&lt;/h1&gt;&lt;p&gt;PCで保存した変更を確認しています。&lt;/p&gt;&quot;</code></pre>
+<p>元のreturn行と同じインデントにします。バインドマウントでファイルが共有され、Flaskの <code>--debug</code> が変更を検知してアプリを読み直します。ブラウザを更新すると新しい表示になります。ブラウザ自体が自動更新される設定ではありません。なお、第6章のdocker runにはマウントも自動リロードもないため、この編集手順は第7章のCompose起動で試してください。<a href="https://flask.palletsprojects.com/en/stable/cli/">Flaskの起動とリロードの公式説明</a>。</p>
+
+<figure class="rd-figure" aria-labelledby="diagram-edit"><div class="rd-figure-heading"><span class="rd-figure-no">図 05</span><h3 id="diagram-edit">保存したコードが画面に届くまで</h3></div><div class="rd-pipeline"><div class="rd-card rd-blue"><span class="rd-label">01 · PCで編集</span><strong>app.pyを保存</strong><p>いつものエディタで変更する。</p></div><div class="rd-arrow"><span aria-hidden="true">↓</span><small>バインドマウント</small></div><div class="rd-card "><span class="rd-label">02 · コンテナで実行</span><strong>Flaskが読み直す</strong><p>共有先 /app の変更を検知。</p></div><div class="rd-arrow"><span aria-hidden="true">↓</span><small>ブラウザを手動更新</small></div><div class="rd-card rd-amber"><span class="rd-label">03 · PCで確認</span><strong>表示が変わる</strong><p>保存と表示確認を繰り返す。</p></div></div><div class="rd-edit-guide"><span class="rd-label">何を変えたら、どうする？</span><div class="rd-grid rd-three"><div class="rd-card rd-blue"><span class="rd-label">ソースコード</span><strong>保存 → 画面を更新</strong><p>今回のapp.pyは通常、再ビルド不要。</p></div><div class="rd-card "><span class="rd-label">依存関係・Dockerfile</span><strong>ビルドして起動</strong><p>docker compose up -d --build</p></div><div class="rd-card rd-amber"><span class="rd-label">ポート・起動設定</span><strong>設定を反映して起動</strong><p>docker compose up -d</p></div></div></div><figcaption>これはComposeで起動したときの流れです。ファイルの共有、アプリのリロード、ブラウザの更新は、それぞれ別の仕組みです。</figcaption></figure>
+<div class="table-scroll" tabindex="0" role="region" aria-label="変更したものの一覧"><table><thead><tr><th scope="col">変更したもの</th><th scope="col">必要な操作</th></tr></thead><tbody><tr><td>app.py</td><td>保存してブラウザを更新。今回のCompose設定では通常、再ビルド不要。</td></tr><tr><td>requirements.txt</td><td>docker compose up -d --build で依存関係をイメージへ反映し、コンテナを更新。</td></tr><tr><td>Dockerfile</td><td>docker compose up -d --build で再ビルドして更新。</td></tr><tr><td>compose.yamlのポート・マウント・起動コマンド</td><td>docker compose up -d で設定を反映。ビルド内容も変更したら --build を付ける。</td></tr><tr><td>コンテナのプロセスだけを再起動したい</td><td>docker compose restart web。変更したCompose設定の反映や再ビルドは行わない。</td></tr></tbody></table></div><p>この例はプロジェクト全体を <code>.:/app</code> で共有します。ファイル単体の共有では、エディタが保存時にファイルを置き換えると、コンテナから古い内容が見え続ける場合があるためです。共有中は、イメージ内の /app の内容はPC側のフォルダで隠れます。Flaskなどの依存ライブラリはこの例では /app の外にインストールされるため、そのまま利用できます。<a href="https://docs.docker.com/engine/storage/bind-mounts/">バインドマウントの公式説明</a>。</p>
+<p>共有フォルダ内のソースをコンテナ側から編集すると、その変更はPC側にも反映されます。一方、マウントされていない場所の編集や、コンテナ内での手作業のpip installは、コンテナを削除・再作成すると失われます。普段の編集はPC側のエディタで行い、依存ライブラリの追加はrequirements.txtへ記録して再ビルドしましょう。またFlaskのデバッグサーバーはローカル開発用です。この設定をそのまま公開用サーバーに使わないでください。</p>
+</div></section>
+<section id="storage" class="tile section tile-light"><div class="tile-inner"><p class="section-eyebrow">CHAPTER 09</p><h2>データを保存する仕組みを理解する</h2><p>コンテナの停止と削除は別です。停止して同じコンテナを起動すれば書き込み領域は残りますが、コンテナを削除するとその領域も消えます。イメージから作り直しても、実行中に書き込んだデータまでは戻りません。</p>
+
+<figure class="rd-figure" aria-labelledby="diagram-storage"><div class="rd-figure-heading"><span class="rd-figure-no">図 06</span><h3 id="diagram-storage">コンテナを削除したら、何が残る？</h3></div><div class="rd-storage-legend"><span><i class="rd-dot rd-amber-dot"></i>コンテナと一緒に消える</span><span><i class="rd-dot rd-blue-dot"></i>別の場所に残る</span></div><div class="rd-grid rd-three"><div class="rd-card rd-amber"><span class="rd-label">一時的な書き込み</span><strong>コンテナの中</strong><p>マウント外の書き込み領域。<span class="rd-result rd-result-delete">削除で消える</span></p></div><div class="rd-card rd-blue"><span class="rd-label">バインドマウント</span><strong>PCのフォルダ</strong><p>ソースコードなどをPC側に保存。<span class="rd-result">PC側に残る</span></p></div><div class="rd-card "><span class="rd-label">名前付きボリューム</span><strong>エンジンの管理領域</strong><p>DBなどの保存先として利用。<span class="rd-result">通常のdownでは残る</span></p></div></div><div class="rd-inline-note"><strong>停止 ≠ 削除</strong><span>同じコンテナを停止・再起動するだけなら、書き込み領域は残ります。</span></div><figcaption>名前付きボリュームも、down -vなどの削除操作では消える場合があります。バインドマウント先のファイルも、コンテナから削除するとPC側で消えます。</figcaption></figure>
+<div class="table-scroll" tabindex="0" role="region" aria-label="保存先の一覧"><table><thead><tr><th scope="col">保存先</th><th scope="col">用途</th><th scope="col">コンテナを削除したとき</th></tr></thead><tbody><tr><td>コンテナの書き込み領域</td><td>一時ファイルなど</td><td>一緒に消える。</td></tr><tr><td>バインドマウント</td><td>PC上のソースコードの共有</td><td>PC側のファイルは残る。コンテナ側からの書き換えや削除もPC側へ反映される。</td></tr><tr><td>名前付きボリューム</td><td>DBファイルなど、コンテナと独立させるデータ</td><td>通常は残る。ボリュームの削除操作や環境のリセットでは失う場合がある。</td></tr></tbody></table></div><p>今回のWebアプリはデータを保存しないため、名前付きボリュームは不要です。将来、アプリが /data にファイルを保存する場合は、Composeに次のような設定を追加できます。以下は追加する位置だけを示した抜粋です。既存のservices.webにvolumesの項目を足し、ファイルのトップレベルにvolumesを定義する形で、portsやcommandなど既存の設定は残します。今回はデータ保存処理がないため、実際に追記する必要はありません。</p>
+<pre><code class="language-yaml">services:
+  web:
+    build: .
+    volumes:
+      - .:/app
+      - app-data:/data
+
+volumes:
+  app-data:</code></pre>
+<p>DBを追加するときは、DBイメージが指定するデータディレクトリにボリュームを接続します。<code>docker compose down -v</code> はComposeファイルで定義した名前付きボリュームと、コンテナに接続された匿名ボリュームも削除するため、保存データが必要な環境では実行前に確認してください。<code>external: true</code> として定義した外部ボリュームはdownの削除対象になりません。ボリュームはバックアップの代わりではありません。<a href="https://docs.docker.com/engine/storage/volumes/">ボリュームの公式説明</a>。</p>
+</div></section>
+<section id="troubleshooting" class="tile section tile-soft"><div class="tile-inner"><p class="section-eyebrow">CHAPTER 10</p><h2>よくあるエラーと調べ方</h2><div class="table-scroll" tabindex="0" role="region" aria-label="症状の一覧"><table><thead><tr><th scope="col">症状</th><th scope="col">確認・対処</th></tr></thead><tbody><tr><td>docker: command not found</td><td>Rancher Desktopの導入とPATHを確認し、ターミナルを開き直す。</td></tr><tr><td>Cannot connect to the Docker daemon</td><td>Rancher Desktopの起動完了、Mobyの選択、docker context ls の接続先を確認。DOCKER_HOSTやDOCKER_CONTEXT環境変数の指定にも注意。</td></tr><tr><td>port is already allocated / address already in use</td><td>第6章の単体コンテナなどが8000番を使っていないか確認。必要なら停止するか、portsのPC側を8001に変えて http://127.0.0.1:8001/ へ接続。</td></tr><tr><td>コンテナは動いているが接続できない</td><td>Composeのports、アプリの --host=0.0.0.0、ブラウザのポート番号を確認。EXPOSEだけでは公開されない。</td></tr><tr><td>編集が反映されない</td><td>Composeで起動したか、展開した作業フォルダ内のapp.pyを編集したか確認。docker compose exec web cat /app/app.py で共有内容を調べ、保存済みの変更が見えているのにリロードしない場合は docker compose restart web。</td></tr><tr><td>共有フォルダの内容が見えない／マウントでエラーになる</td><td>作業場所がRancher Desktopの共有対象かを確認。macOS／Linuxではまずホームフォルダ内で試す。DockerfileのCOPYと実行時のバインドマウントは別のため、ビルド成功だけでは共有できているとは判断できない。</td></tr><tr><td>起動直後に終了する</td><td>docker compose ps -a と docker compose logs --tail=100 web で構文エラーや依存関係を調べる。</td></tr><tr><td>イメージやライブラリを取得できない</td><td>インターネット、プロキシ、VPN、レジストリへのアクセスを確認。証明書検証の無効化で回避しない。</td></tr></tbody></table></div><p>接続先を調べるときは、次の順番で確認すると切り分けやすくなります。</p>
+<pre><code class="language-bash">docker context ls
+docker version
+docker compose config
+docker compose ps -a
+docker compose logs --tail=100 web</code></pre>
+<p><code>docker compose config</code> はYAMLを読み込み、展開後の設定を表示します。アプリが正しく動くかまで確認するものではありません。環境変数を使うプロジェクトでは秘密情報が表示されることもあるため、そのまま公開しないでください。</p>
+</div></section>
+<section id="workflow" class="tile section tile-light"><div class="tile-inner"><p class="section-eyebrow">CHAPTER 11</p><h2>普段の開発手順をおさらいする</h2><p>ファイルの準備が終わったあとは、毎回Dockerfileを書き直す必要はありません。次の流れを基本にします。</p>
+<pre><code class="language-bash"># 1. Rancher Desktopを起動し、プロジェクトのフォルダへ移動
+cd rancher-demo
+
+# 2. 起動。初回や依存関係を変えた場合はビルドも行う
+docker compose up -d --build
+
+# 3. PC側のapp.pyを編集し、http://127.0.0.1:8000/ を更新
+
+# 4. 問題があればログを確認
+docker compose logs --tail=100 web
+
+# 5. 作業を終了
+docker compose down</code></pre>
+<p>覚えたいのは、<strong>Dockerfileは環境の作り方、compose.yamlは起動の設定、ソースコードはアプリの処理</strong>という役割です。どのファイルを変えたかが分かれば、再ビルドすべきか、コードの保存だけでよいかを判断できます。</p>
+<p>新しいPythonファイルを追加すると、開発中はマウントから見えるようになります。ただし、マウントなしでも同じアプリを動かせるよう、DockerfileのCOPYも更新して必要なソースを含めてください。次はDBサービスを追加し、サービス名による接続やデータ保存を試すと理解が深まります。コンテナ内のlocalhostはそのコンテナ自身を指すため、別のDBコンテナへの接続には通常Composeのサービス名を使います。Kubernetesや本番向けの構成は、その後のステップとして扱うとよいでしょう。</p>
+<h3>参考資料</h3><ul><li><a href="https://docs.rancherdesktop.io/">Rancher Desktop公式ドキュメント</a></li><li><a href="https://docs.docker.com/reference/dockerfile/">Dockerfileリファレンス</a></li><li><a href="https://docs.docker.com/reference/compose-file/">Composeファイルリファレンス</a></li><li><a href="https://docs.docker.com/reference/cli/docker/compose/down/">docker compose downの削除対象</a></li><li><a href="https://docs.docker.com/engine/storage/bind-mounts/">バインドマウント</a></li><li><a href="https://flask.palletsprojects.com/en/stable/">Flask公式ドキュメント</a></li></ul><p>設定・コマンドの記述は2026年10月27日時点の公式ドキュメントを参考にしています。OSや導入バージョンによって画面・動作が異なる場合は、対応するバージョンの公式資料を確認してください。</p>
+</div></section>
+</main><footer class="site-footer"><div class="footer-inner"><p>© 2026 yotalab</p><div class="footer-links"><a href="../">技術解説の記事一覧</a><a href="../../">記事のカテゴリ一覧</a><a href="../../../">Home</a></div></div></footer></body></html>

@@ -8,7 +8,13 @@
   stylesheet.href = new URL('assets/global-header.css', root).href;
   document.head.append(stylesheet);
 
+  const design = document.createElement('link');
+  design.rel = 'stylesheet';
+  design.href = new URL('assets/studio.css', root).href;
+  document.head.append(design);
+
   const path = window.location.pathname;
+  document.body.classList.add(path.includes('/articles/') ? 'studio-reading' : 'studio-site');
   const active = path.includes('/apps/') || path.endsWith('/apps/')
     ? 'apps'
     : path.includes('/articles/') || path.endsWith('/articles/')

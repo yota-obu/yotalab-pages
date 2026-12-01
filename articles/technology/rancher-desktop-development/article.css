@@ -1,0 +1,33 @@
+.toc{padding:48px 22px}.toc h2{font-size:24px;margin-bottom:20px}.toc ol{padding-left:1.6em;columns:2;column-gap:40px}.toc li{padding:6px 0;break-inside:avoid;line-height:1.6}.toc a:hover,.section a:hover{text-decoration:underline}.section{scroll-margin-top:80px}.section p,.section li{line-height:1.85}.section ol{padding-left:1.6em;margin:20px 0}.section li{margin-bottom:10px}.section pre{padding:22px 24px;margin:24px 0;background:#23272b;color:#f3f5f1;border-radius:14px;overflow-x:auto;font-size:14px;line-height:1.8;letter-spacing:0;tab-size:2}.section code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}.section pre code{font-size:inherit;overflow-wrap:normal}.section p code,.section td code{background:rgba(80,106,37,.09);padding:2px 5px;border-radius:4px}.table-scroll{overflow-x:auto;margin:28px 0;border:1px solid var(--hairline);border-radius:14px}.section table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.75}.section th,.section td{text-align:left;padding:16px 18px;border-bottom:1px solid var(--hairline);vertical-align:top}.section th{background:rgba(80,106,37,.07);font-weight:600}.section tr:last-child td{border-bottom:0}.section td:first-child{width:32%;min-width:140px}.section td:last-child{min-width:210px}.section .callout p{line-height:1.85}.toc a:focus-visible,.section a:focus-visible{outline:2px solid var(--action);outline-offset:4px}@media(max-width:680px){.toc ol{columns:1}.section pre{padding:18px 16px;font-size:13px}.section th,.section td{padding:12px 14px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.section h3{font-size:22px;margin:36px 0 16px;line-height:1.5}.section ul{padding-left:1.5em;margin:20px 0}.section a{overflow-wrap:anywhere}
+
+/* Rancher Desktop diagrams: native HTML, selectable text, responsive layout. */
+.rd-figure{margin:36px 0;padding:28px;border:1px solid #dcded2;border-radius:20px;background:#fffdf8;box-shadow:0 6px 24px rgba(36,44,25,.035)}
+.rd-figure-heading{display:flex;gap:12px;align-items:baseline;margin-bottom:24px}
+.rd-figure-no{flex:none;font-size:11px;font-weight:700;letter-spacing:.04em;color:#506a25}
+.section .rd-figure h3{font-size:20px;line-height:1.5;margin:0;letter-spacing:-.02em}
+.rd-figure figcaption{margin-top:22px;padding-top:16px;border-top:1px solid #deded2;font-size:13px;line-height:1.85;color:#555c50}
+.rd-grid{display:grid;gap:12px}.rd-two{grid-template-columns:repeat(2,minmax(0,1fr))}.rd-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rd-card{min-width:0;padding:18px;border-radius:12px;border:1px solid #d4dec4;background:#f0f4e8}
+.rd-card.rd-blue{border-color:#cbdce8;background:#edf4fa}.rd-card.rd-amber{border-color:#e4d2b2;background:#fbf2e3}.rd-card.rd-muted{border-style:dashed;border-color:#d9dcd2;background:#f5f5ef}
+.rd-label{display:block;font-size:11px;font-weight:650;line-height:1.6;color:#4a603a;margin-bottom:9px;letter-spacing:.02em}
+.rd-blue .rd-label{color:#345c78}.rd-amber .rd-label{color:#7d571f}
+.rd-card strong{display:block;font-size:16px;line-height:1.6;overflow-wrap:anywhere}
+.section .rd-card p{font-size:13px;line-height:1.8;margin:8px 0 0;letter-spacing:0;overflow-wrap:anywhere}
+.rd-boundary{padding:20px;border-radius:14px;border:1px solid #d4d7cc}.rd-host{background:#f6f6f0}.rd-linux{margin-top:20px;background:#fffdf8;border-color:#c5ceb8}
+.section .rd-boundary-note{font-size:12px;line-height:1.8;margin:0 0 16px;color:#626958}
+.rd-engine{padding:12px 14px;border-radius:8px;background:#4b622f;color:#fff;font-size:15px;font-weight:650;margin-bottom:12px;line-height:1.6}.rd-engine span{display:block;font-size:11px;font-weight:400;color:#f2f5eb}
+.rd-kernel{margin-top:12px;padding:10px;border-radius:8px;background:#e5e9dd;text-align:center;color:#435333;font-size:12px}
+.rd-pipeline{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.rd-pipeline>.rd-card{display:grid;grid-template-columns:105px minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:center}.rd-pipeline .rd-label,.section .rd-pipeline .rd-card p{margin:0}
+.rd-arrow{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px;color:#506a25}.rd-arrow>span{font-size:24px;line-height:1}.rd-arrow small{font-size:12px;line-height:1.6}
+.rd-inline-note{display:flex;gap:16px;align-items:baseline;background:#f5f5ed;border-radius:10px;padding:14px 16px;margin-top:18px;font-size:12px;line-height:1.8}.rd-inline-note strong{flex:none;color:#465a32}.rd-inline-note span{color:#5b6253}
+.rd-file-group{display:flex;flex-direction:column;gap:10px}.rd-file-group>.rd-label{margin:0 0 2px}.rd-file-group .rd-card{flex:1}
+.rd-port-rule{padding:18px;border:1px dashed #cbd3c0;border-radius:12px;margin-bottom:20px;text-align:center;background:#f9faf5}
+.section .rd-port-rule code{display:block;font-size:22px;letter-spacing:.01em;white-space:nowrap}.rd-port-rule code span{color:#555f4e}.rd-port-rule code b{color:#2e6084}.rd-port-rule code em{color:#506a25;font-style:normal;font-weight:700}
+.rd-port-rule>div{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:10px;color:#596050;line-height:1.6}
+.rd-edit-guide{margin-top:24px;padding-top:20px;border-top:1px solid #deded2}.rd-edit-guide .rd-card strong{font-size:14px}.rd-edit-guide .rd-card{padding:14px}
+.rd-storage-legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;font-size:11px;color:#596050;line-height:1.7}.rd-storage-legend>span{display:flex;gap:6px;align-items:center}.rd-dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%}.rd-amber-dot{background:#a16c21}.rd-blue-dot{background:#397498}
+.rd-result{display:block;margin-top:14px;padding-top:10px;border-top:1px solid rgba(49,75,36,.18);font-size:12px;font-weight:650;color:#355b3c}.rd-result-delete{color:#82561b}
+@media(max-width:680px){.rd-figure{padding:20px 16px;border-radius:14px;margin:28px 0}.rd-figure-heading{align-items:flex-start;gap:8px;margin-bottom:18px}.rd-figure-no{padding-top:5px}.section .rd-figure h3{font-size:18px}.rd-two,.rd-three{grid-template-columns:1fr}.rd-boundary{padding:14px}.rd-card{padding:15px}.rd-pipeline>.rd-card{display:block}.rd-pipeline .rd-label{margin-bottom:6px}.section .rd-pipeline .rd-card p{margin-top:6px}.rd-inline-note{display:block}.rd-inline-note strong{display:block;margin-bottom:4px}.section .rd-port-rule code{font-size:18px}.rd-port-rule{padding:14px 8px}.rd-port-rule>div{gap:10px}.rd-engine{font-size:14px}}
+.section .rd-figure h3{scroll-margin-top:100px}

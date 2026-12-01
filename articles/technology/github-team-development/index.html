@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHubを使ったチーム開発入門 — yotalab</title>
+<meta name="description" content="Gitの概念から、ブランチ作成・コミット・push・プルリクエスト・レビュー・コンフリクト対応まで。いつ、どのコマンドを使うかを具体例で解説します。">
+<link rel="stylesheet" href="../../article.css">
+<link rel="stylesheet" href="article.css">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<script src="/assets/site-header.js" defer>
+</script>
+</head>
+<body>
+<div data-site-header>
+</div>
+<header class="article-hero">
+<p class="eyebrow">Git / GitHub</p>
+<h1>GitHubを使った<br>チーム開発入門</h1>
+<p class="lead">いつ、何のために、どのコマンドを使うのか。<br>変更を作り、レビューを受け、チームに届けるまで。</p>
+<p class="series-tag">2026年10月27日 · 全12章 · コマンド例付き</p>
+</header>
+<main id="main-content"><aside class="callout terminal-guide"><p class="callout-title">表示例の読み方</p><p>各コマンド欄の下に「実行時の表示例」を用意しています。<code>$</code>以降が入力するコマンド、その下が出力です。<code>［表示なし］</code>や<code>…</code>は説明用の注記で、実際の出力ではありません。英語表示を例にしており、Gitのバージョン・設定・OS・履歴によって文言は異なります。コミットID・件数・URLは例です。</p><p>章ごとに示した場面の例なので、すべての章を続けて実行した一つのログではありません。差分・通信の進捗・長い履歴は一部を省略しています。<code>diff</code>や<code>log</code>の画面から戻れない場合は、ページャー上で <kbd>q</kbd> を押します。</p></aside>
+<nav class="toc tile-inner" aria-label="記事の目次">
+<h2>目次</h2>
+<ol>
+<li>
+<a href="#overview">GitとGitHubでチーム開発をする全体像</a>
+</li>
+<li>
+<a href="#concepts">最初に押さえたいGitの概念</a>
+</li>
+<li>
+<a href="#clone">チームのリポジトリで作業を始める</a>
+</li>
+<li>
+<a href="#branch">作業用のブランチを作る</a>
+</li>
+<li>
+<a href="#commit">変更を確認し、コミットする</a>
+</li>
+<li>
+<a href="#pull-request">GitHubに変更を送り、プルリクエストを作る</a>
+</li>
+<li>
+<a href="#review">レビューに対応し、マージする</a>
+</li>
+<li>
+<a href="#sync">チームの最新の変更を取り込む</a>
+</li>
+<li>
+<a href="#conflicts">コンフリクトを解消する</a>
+</li>
+<li>
+<a href="#undo">間違えたときに変更を戻す</a>
+</li>
+<li>
+<a href="#rules">チームで決めておきたいルール</a>
+</li>
+<li>
+<a href="#practice">実践例と「こんなときどうする？」早見表</a>
+</li>
+</ol>
+</nav>
+<section id="overview" class="tile section tile-light">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 01</p>
+<h2>GitとGitHubでチーム開発をする全体像</h2>
+<p>Gitは、ファイルの変更履歴を手元のパソコンで管理する仕組みです。GitHubは、そのリポジトリを共有し、変更について相談・レビューするためのサービスです。Gitのコミットやブランチ操作は、インターネットにつながっていなくても行えます。</p>
+<p>この記事では、同じリポジトリに書き込めるチームを想定し、GitHub flowに沿って進めます。mainを共有の基準とし、変更ごとにブランチを作ってプルリクエスト（PR）で取り込みを依頼します。</p>
+<pre>
+<code class="language-text">作業を決める（Issue）
+  ↓
+最新のmain → 作業ブランチ → 編集 → コミット
+  ↓
+push → PR → レビュー・修正 → mainへマージ
+  ↓
+手元のmainを更新 → 次の作業</code>
+</pre>
+<p>例として「ログイン画面で、未入力のまま送信できないようにする」という作業を扱います。コードの編集・テストはプロジェクトに合わせて行い、ここでは変更を共有する手順を説明します。</p>
+<aside class="callout">
+<p>前提：Gitの導入・ユーザー設定、GitHubへの認証、リポジトリへのアクセス権は準備済みとします。インストール手順は扱いません。コマンド例の <code>example-org/team-app</code>、ファイル名、Issue番号は自分の環境に置き換えてください。既定ブランチ名は <code>main</code> とします。</p>
+</aside>
+</div>
+</section>
+<section id="concepts" class="tile section tile-soft">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 02</p>
+<h2>最初に押さえたいGitの概念</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="用語の一覧">
+<table>
+<thead>
+<tr>
+<th scope="col">用語</th>
+<th scope="col">意味</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>リポジトリ</td>
+<td>ファイルと、その変更履歴を管理する単位。</td>
+</tr>
+<tr>
+<td>ローカル／リモート</td>
+<td>ローカルは手元のリポジトリ。リモートはGitHubなどに置かれた共有先。</td>
+</tr>
+<tr>
+<td>作業ツリー</td>
+<td>実際にファイルを編集する場所。</td>
+</tr>
+<tr>
+<td>ステージング（インデックス）</td>
+<td>次のコミットに含める内容を準備する場所。</td>
+</tr>
+<tr>
+<td>コミット</td>
+<td>ある時点のファイルの状態を、親コミットやメッセージとともに記録したもの。</td>
+</tr>
+<tr>
+<td>ブランチ</td>
+<td>コミットを指す名前。新しいコミットを作ると、そのブランチの指す位置が進む。</td>
+</tr>
+<tr>
+<td>HEAD</td>
+<td>現在チェックアウトしている位置。通常は作業中のブランチを指す。</td>
+</tr>
+<tr>
+<td>origin</td>
+<td>clone時に通常作られるリモートの名前。GitHubそのものを意味する言葉ではない。</td>
+</tr>
+<tr>
+<td>origin/main</td>
+<td>最後にfetchなどで取得した、リモートのmainの位置を手元で示す名前。常に最新とは限らない。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre>
+<code class="language-text">ファイルを編集
+  作業ツリー
+      │ git add
+      ▼
+  ステージング
+      │ git commit
+      ▼
+  ローカルの履歴
+      │ git push
+      ▼
+  GitHub上の履歴</code>
+</pre>
+<p>
+<code>add</code>はその時点の内容をステージします。そのあとファイルを編集しても、追加の編集は自動ではステージされません。<code>commit</code>だけではGitHubへ送られず、<code>push</code>して初めて共有されます。Gitが追跡していない新規ファイルは「未追跡」として表示されます。</p>
+</div>
+</section>
+<section id="clone" class="tile section tile-light">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 03</p>
+<h2>チームのリポジトリで作業を始める</h2>
+<p>初めて参加するプロジェクトでは、リポジトリをcloneします。既に手元にある場合、毎回cloneする必要はありません。</p>
+<pre>
+<code class="language-shell">git clone https://github.com/example-org/team-app.git
+cd team-app
+git status
+git remote -v</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>cloneの進捗は省略しています。remote -vのfetch/pushは、そのURLを取得先・送信先として使うという意味です。cdは移動に成功しても通常は無表示です。</p><pre><code class="language-console">$ git clone https://github.com/example-org/team-app.git
+Cloning into &#x27;team-app&#x27;...
+remote: Enumerating objects: 24, done.
+…
+Receiving objects: 100% (24/24), done.
+Resolving deltas: 100% (8/8), done.
+
+$ cd team-app
+［表示なし：team-appフォルダへ移動］
+
+$ git status
+On branch main
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean
+
+$ git remote -v
+origin  https://github.com/example-org/team-app.git (fetch)
+origin  https://github.com/example-org/team-app.git (push)</code></pre></div></details>
+<p>
+<code>clone</code>はリポジトリを取得し、通常は既定ブランチを展開します。<code>cd</code>は取得したフォルダへ移動するシェルのコマンドです。<code>status</code>で現在のブランチと変更の有無、<code>remote -v</code>で取得先・送信先のURLを確認できます。</p>
+<pre>
+<code class="language-text">On branch main
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean</code>
+</pre>
+<p>これは表示例です。「up to date」は手元に保存されているリモート情報との比較です。サーバー上の最新状態を確認するにはfetchが必要です。作業を始める前に、READMEの起動方法・テスト方法・チームのルールも読みましょう。</p>
+</div>
+</section>
+<section id="branch" class="tile section tile-soft">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 04</p>
+<h2>作業用のブランチを作る</h2>
+<p>新しい機能やバグ修正を始めるときは、変更のない状態でmainを更新し、そこから作業ブランチを作ります。mainに直接コミットせず、作業の目的が分かる名前を付けます。</p>
+<pre>
+<code class="language-shell">git status
+git switch main
+git pull --ff-only origin main
+git switch -c feature/login-validation
+git branch --show-current</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>Switchedは切り替え成功、Already up to date.は取り込む更新がない状態です。--ff-onlyで分岐エラーが出た場合は、その後のブランチ作成へ進まず履歴を確認してください。</p><pre><code class="language-console">$ git status
+On branch main
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean
+
+$ git switch main
+Switched to branch &#x27;main&#x27;
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+$ git pull --ff-only origin main
+From https://github.com/example-org/team-app
+ * branch            main       -&gt; FETCH_HEAD
+Already up to date.
+
+$ git switch -c feature/login-validation
+Switched to a new branch &#x27;feature/login-validation&#x27;
+
+$ git branch --show-current
+feature/login-validation</code></pre></div></details>
+<p>
+<code>switch main</code>は既存のmainへの切り替え、<code>switch -c</code>は新しいブランチの作成と切り替えです。<code>pull --ff-only</code>は履歴が分岐していなければ先へ進め、分岐していれば止まります。止まった場合は、強制的に上書きせず履歴を確認します。</p>
+<aside class="callout">
+<p>未コミットの変更がある場合は先に内容を確認してください。ブランチを切り替えても変更が引き継がれることがあり、必ず消えたり自動保存されたりするわけではありません。命名例は <code>feature/login-validation</code>（機能追加）、<code>fix/login-error</code>（不具合修正）、<code>docs/setup-guide</code>（文書修正）です。</p>
+</aside>
+</div>
+</section>
+<section id="commit" class="tile section tile-light">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 05</p>
+<h2>変更を確認し、コミットする</h2>
+<p>ログイン画面の実装とテストを編集したら、何が変わったかを確認します。以下のファイル名は架空のプロジェクトの例です。</p>
+<pre>
+<code class="language-shell">git status --short
+git diff
+git add src/login.js tests/login.test.js
+git diff --staged
+git commit -m &quot;ログイン時に必須項目の未入力を検証する&quot;
+git log --oneline -5</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>status --shortの左列はステージ、右列は作業ツリーの状態です。「 M」は未ステージの変更、「M 」はステージ済みの変更、「??」は未追跡です。diffの「+」は追加、「-」は削除を示します。add後の編集がなければ、ステージした内容がcommitに入ります。</p><pre><code class="language-console">$ git status --short
+ M src/login.js
+ M tests/login.test.js
+
+$ git diff
+diff --git a/src/login.js b/src/login.js
+index 1111111..2222222 100644
+--- a/src/login.js
++++ b/src/login.js
+@@ -1,3 +1,4 @@
+ export function submit(email) {
++  if (!email) return false;
+…
+
+$ git add src/login.js tests/login.test.js
+［表示なし：指定したファイルの内容をステージ］
+
+$ git diff --staged
+diff --git a/src/login.js b/src/login.js
+index 1111111..2222222 100644
+--- a/src/login.js
++++ b/src/login.js
+@@ -1,3 +1,4 @@
+ export function submit(email) {
++  if (!email) return false;
+…
+
+$ git commit -m &quot;ログイン時に必須項目の未入力を検証する&quot;
+[feature/login-validation a1b2c3d] ログイン時に必須項目の未入力を検証する
+ 2 files changed, 12 insertions(+)
+
+$ git log --oneline -5
+a1b2c3d ログイン時に必須項目の未入力を検証する
+b0c1d2e ログイン画面を追加
+…</code></pre></div></details>
+<div class="table-scroll" tabindex="0" role="region" aria-label="コマンドの一覧">
+<table>
+<thead>
+<tr>
+<th scope="col">コマンド</th>
+<th scope="col">使う場面・結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>git status --short</code>
+</td>
+<td>変更・ステージ済み・未追跡のファイルを一覧で確認する。</td>
+</tr>
+<tr>
+<td>
+<code>git diff</code>
+</td>
+<td>追跡済みファイルの、まだステージしていない変更を見る。未追跡ファイルの中身は表示しない。</td>
+</tr>
+<tr>
+<td>
+<code>git add ファイル名</code>
+</td>
+<td>次のコミットに含める内容を選ぶ。</td>
+</tr>
+<tr>
+<td>
+<code>git diff --staged</code>
+</td>
+<td>ステージと直前のコミットを比較し、今回記録する内容を確かめる。</td>
+</tr>
+<tr>
+<td>
+<code>git commit -m "説明"</code>
+</td>
+<td>ステージされた内容をローカルの履歴に記録する。</td>
+</tr>
+<tr>
+<td>
+<code>git log --oneline -5</code>
+</td>
+<td>直近5件のコミットを短い形式で表示する。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>コミットは「説明できる一つの変更」にまとめます。機能修正と無関係な整形を混ぜると、レビューや取り消しが難しくなります。<code>git add .</code>は現在のディレクトリ以下の変更・削除・未追跡ファイルをまとめて対象にするため、最初はファイルを指定すると確認しやすくなります。</p>
+<p>動作確認はコミット前に行い、PRにも実行結果を書きます。テストコマンドはREADMEに従ってください。</p>
+</div>
+</section>
+<section id="pull-request" class="tile section tile-soft">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 06</p>
+<h2>GitHubに変更を送り、プルリクエストを作る</h2>
+<p>ローカルで記録した変更を、作業ブランチとしてGitHubへ送ります。</p>
+<pre>
+<code class="language-shell">git push -u origin feature/login-validation</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>[new branch]はGitHub側にブランチを作れたこと、trackingは追跡先が設定されたことを示します。出力だけでPRが作られたことにはなりません。</p><pre><code class="language-console">$ git push -u origin feature/login-validation
+Enumerating objects: 7, done.
+…
+To https://github.com/example-org/team-app.git
+ * [new branch]      feature/login-validation -&gt; feature/login-validation
+branch &#x27;feature/login-validation&#x27; set up to track &#x27;origin/feature/login-validation&#x27;.</code></pre></div></details>
+<p>
+<code>origin</code>に同名のブランチを送信し、<code>-u</code>で追跡先（upstream）を設定します。この設定後、同じブランチで追加のコミットを送るときは通常 <code>git push</code>だけで済みます。pushしてもmainへのマージは行われません。</p>
+<h3>GitHubの画面でPRを作る</h3>
+<ol>
+<li>リポジトリの「Pull requests」から「New pull request」を開きます。</li>
+<li>baseを <code>main</code>、compareを <code>feature/login-validation</code> にします。</li>
+<li>差分を確認し、変更の目的・内容・確認結果を書きます。</li>
+<li>レビュー担当者を指定し、PRを作成します。作業途中ならDraftにします。</li>
+</ol>
+<pre>
+<code class="language-text">タイトル：ログインフォームに未入力チェックを追加
+
+## 目的
+未入力のまま送信すると原因が分かりにくいため。
+
+## 変更内容
+- メールアドレス・パスワードの必須チェックを追加
+- 未入力時にエラーメッセージを表示
+
+## 確認結果
+- 両方未入力：送信されず、エラーが表示される
+- 片方だけ未入力：対象のエラーが表示される
+- 両方入力済み：従来のログイン処理へ進む
+- 関連する自動テストが成功
+
+Closes #42</code>
+</pre>
+<p>上記はPR本文の記入例です。確認結果は実際に行った内容に置き換えます。<code>Closes #42</code>は、対応するIssueをPRに関連付け、既定ブランチへ取り込まれたときに閉じるための記法です。PRは変更の取り込みを相談する場所で、Issueは作業の目的や不具合を整理する場所です。</p>
+</div>
+</section>
+<section id="review" class="tile section tile-light">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 07</p>
+<h2>レビューに対応し、マージする</h2>
+<p>レビューで修正を求められたら、同じ作業ブランチで編集・確認し、追加のコミットを送ります。通常はPRを作り直す必要はありません。</p>
+<pre>
+<code class="language-shell">git switch feature/login-validation
+# 指摘に沿ってファイルを編集し、テストを実行
+git diff
+git add src/login.js tests/login.test.js
+git diff --staged
+git commit -m &quot;未入力エラーの表示文言を統一する&quot;
+git push</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>pushの「古いID..新しいID」は、リモートの作業ブランチが進んだことを示します。既存PRにも追加コミットが反映されます。</p><pre><code class="language-console">$ git switch feature/login-validation
+Switched to branch &#x27;feature/login-validation&#x27;
+Your branch is up to date with &#x27;origin/feature/login-validation&#x27;.
+
+# 指摘に沿ってファイルを編集し、テストを実行
+$ git diff
+diff --git a/src/login.js b/src/login.js
+…
+-const message = &quot;必須項目です&quot;;
++const message = &quot;メールアドレスを入力してください&quot;;
+
+$ git add src/login.js tests/login.test.js
+［表示なし：指定したファイルの内容をステージ］
+
+$ git diff --staged
+diff --git a/src/login.js b/src/login.js
+…
+-const message = &quot;必須項目です&quot;;
++const message = &quot;メールアドレスを入力してください&quot;;
+
+$ git commit -m &quot;未入力エラーの表示文言を統一する&quot;
+[feature/login-validation c2d3e4f] 未入力エラーの表示文言を統一する
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+$ git push
+Enumerating objects: 7, done.
+…
+To https://github.com/example-org/team-app.git
+   a1b2c3d..c2d3e4f  feature/login-validation -&gt; feature/login-validation</code></pre></div></details>
+<p>追加コミットは既存のPRに反映されます。何を直したかをコメントで伝え、必要なら再レビューを依頼します。レビューする側は、目的に沿った変更か、想定外の影響がないか、テストで振る舞いを確かめられているかを確認します。</p>
+<h3>承認とチェックを確認してから取り込む</h3>
+<p>必要な承認とCI（自動テストなど）の成功を確認し、チームの担当者がGitHub上でマージします。承認とマージは別の操作です。取り込み方式には、履歴を結合するMerge commit、PRの変更を一つのコミットにまとめるSquash、コミットを積み直すRebaseがあります。チームで決めた方式を使います。</p>
+<p>マージ後はリモートの作業ブランチを削除できます。mainが更新されても、手元のmainは自動では更新されません。手元の更新とブランチ整理は第12章で行います。</p>
+</div>
+</section>
+<section id="sync" class="tile section tile-soft">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 08</p>
+<h2>チームの最新の変更を取り込む</h2>
+<h3>まず取得して、何が変わったかを見る：fetch</h3>
+<pre>
+<code class="language-shell">git fetch origin
+git log --oneline --graph --decorate --all -15
+git diff HEAD..origin/main</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>fetchは更新がなければ無表示の場合があります。Updating / Fast-forwardは履歴を分岐させずに先へ進めた表示です。mergeの表示例は競合せずに統合できた場合で、競合したときは第9章へ進みます。</p><pre><code class="language-console">$ git fetch origin
+From https://github.com/example-org/team-app
+   b0c1d2e..d3e4f5a  main       -&gt; origin/main
+
+$ git log --oneline --graph --decorate --all -15
+* d3e4f5a (origin/main) READMEの手順を更新
+| * a1b2c3d (HEAD -&gt; feature/login-validation) ログイン時に必須項目の未入力を検証する
+|/
+* b0c1d2e (main) ログイン画面を追加
+…
+
+$ git diff HEAD..origin/main
+diff --git a/README.md b/README.md
+…
+-旧手順
++更新した手順
+［両端の比較なので、自分の変更を戻す差分も含むことがある］</code></pre></div></details>
+<p>
+<code>fetch</code>はリモートの履歴を取得し、<code>origin/main</code>などを更新します。現在の作業ブランチや作業ファイルには統合しません。上のdiffは現在のコミットと取得したmainのファイル状態の差を表示するので、自分のブランチ側の変更も差に含まれることがあります。</p>
+<h3>手元のmainを進める：pull</h3>
+<pre>
+<code class="language-shell">git status
+git switch main
+git pull --ff-only origin main</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>fetchは更新がなければ無表示の場合があります。Updating / Fast-forwardは履歴を分岐させずに先へ進めた表示です。mergeの表示例は競合せずに統合できた場合で、競合したときは第9章へ進みます。</p><pre><code class="language-console">$ git status
+On branch main
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean
+
+$ git switch main
+Switched to branch &#x27;main&#x27;
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+$ git pull --ff-only origin main
+From https://github.com/example-org/team-app
+ * branch            main       -&gt; FETCH_HEAD
+Updating b0c1d2e..d3e4f5a
+Fast-forward
+ README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)</code></pre></div></details>
+<p>
+<code>pull</code>は取得に続いて、現在のブランチへの統合を行います。統合方法はオプションや設定に左右されるため、ここでは <code>--ff-only</code>を明示しています。どのブランチに取り込むかは、実行時の現在のブランチで決まります。</p>
+<details class="terminal-example"><summary>更新できない場合の表示例</summary><div class="terminal-example-body"><pre><code class="language-console">$ git pull --ff-only origin main
+…
+fatal: Not possible to fast-forward, aborting.</code></pre><p>手元とリモートの履歴が分岐しています。取得自体は進んでいることがありますが、現在のブランチへの統合は停止しています。statusやlogで確認し、チームの取り込み方に従ってください。</p><pre><code class="language-console">$ git push
+To https://github.com/example-org/team-app.git
+ ! [rejected]        feature/login-validation -&gt; feature/login-validation (fetch first)
+error: failed to push some refs to 'https://github.com/example-org/team-app.git'
+…</code></pre><p>これは送信先に、手元が持っていないコミットがある場合の例です。まずfetchして履歴を確認します。認証・権限・ブランチ保護など、別の理由で拒否される場合もあります。</p></div></details><h3>作業途中のブランチにmainの変更を反映する：merge</h3>
+<pre>
+<code class="language-shell">git switch feature/login-validation
+git status
+git fetch origin
+git merge origin/main
+# 統合後の動作確認・テストを実行
+git push</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>fetchは更新がなければ無表示の場合があります。Updating / Fast-forwardは履歴を分岐させずに先へ進めた表示です。mergeの表示例は競合せずに統合できた場合で、競合したときは第9章へ進みます。</p><pre><code class="language-console">$ git switch feature/login-validation
+Switched to branch &#x27;feature/login-validation&#x27;
+Your branch is up to date with &#x27;origin/feature/login-validation&#x27;.
+
+$ git status
+On branch feature/login-validation
+Your branch is up to date with &#x27;origin/feature/login-validation&#x27;.
+
+nothing to commit, working tree clean
+
+$ git fetch origin
+From https://github.com/example-org/team-app
+   b0c1d2e..d3e4f5a  main       -&gt; origin/main
+
+$ git merge origin/main
+Merge made by the &#x27;ort&#x27; strategy.
+ README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+# 統合後の動作確認・テストを実行
+$ git push
+Enumerating objects: 7, done.
+…
+To https://github.com/example-org/team-app.git
+   a1b2c3d..c2d3e4f  feature/login-validation -&gt; feature/login-validation</code></pre></div></details>
+<p>これはPRのマージ前、他の人が更新したmainを作業ブランチに取り込みたい場面の例です。未コミットの変更がない状態で実行します。履歴が分岐していればマージコミットができ、競合すれば解消が必要です。エディタが開いた場合はマージメッセージを確認して保存・終了します。</p>
+</div>
+</section>
+<section id="conflicts" class="tile section tile-light">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 09</p>
+<h2>コンフリクトを解消する</h2>
+<p>同じ行を別々に変更した場合など、Gitだけでは統合結果を決められないことがあります。これがコンフリクトです。以下は前章の <code>git merge origin/main</code>で競合した場合の手順です。</p>
+<pre>
+<code class="language-shell">git status
+git diff</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>unmerged paths / both modifiedは未解決の競合です。add後のAll conflicts fixedは、解決済みとして登録された状態を示し、コードの正しさを保証するものではありません。テスト後のcommitで統合を完了します。</p><pre><code class="language-console">$ git status
+On branch feature/login-validation
+You have unmerged paths.
+  (fix conflicts and run &quot;git commit&quot;)
+  (use &quot;git merge --abort&quot; to abort the merge)
+
+Unmerged paths:
+  (use &quot;git add &lt;file&gt;...&quot; to mark resolution)
+        both modified:   src/login.js
+
+no changes added to commit (use &quot;git add&quot; and/or &quot;git commit -a&quot;)
+
+$ git diff
+diff --cc src/login.js
+index 2222222,3333333..0000000
+--- a/src/login.js
++++ b/src/login.js
+…
+［競合した両方の変更が表示される。マーカーの例は本文を参照］</code></pre><p>競合が発生した直後のmergeは、次のように表示されます。</p><pre><code class="language-text">$ git merge origin/main
+Auto-merging src/login.js
+CONFLICT (content): Merge conflict in src/login.js
+Automatic merge failed; fix conflicts and then commit the result.</code></pre></div></details>
+<p>競合したファイルには、次のような印が入ることがあります。</p>
+<pre>
+<code class="language-javascript">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+const message = &quot;メールアドレスを入力してください&quot;;
+=======
+const message = &quot;メールアドレスは必須です&quot;;
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; origin/main</code>
+</pre>
+<p>今回のmergeでは、上側が現在の作業ブランチ、下側が取り込むmainの内容です。どちらかを機械的に選ぶのではなく、変更の意図を確認して、必要なら両方を組み合わせた正しいコードに直します。境界の印も削除します。判断できないときは変更したメンバーと相談します。</p>
+<pre>
+<code class="language-javascript">const message = &quot;メールアドレスを入力してください&quot;;</code>
+</pre>
+<pre>
+<code class="language-shell"># ファイルを修正した後
+git add src/login.js
+git status
+git diff --staged
+# テストを実行してからマージを完了
+git commit
+git push</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>unmerged paths / both modifiedは未解決の競合です。add後のAll conflicts fixedは、解決済みとして登録された状態を示し、コードの正しさを保証するものではありません。テスト後のcommitで統合を完了します。</p><pre><code class="language-console"># ファイルを修正した後
+$ git add src/login.js
+［表示なし：指定したファイルの内容をステージ］
+
+$ git status
+On branch feature/login-validation
+All conflicts fixed but you are still merging.
+  (use &quot;git commit&quot; to conclude merge)
+
+Changes to be committed:
+        modified:   src/login.js
+
+$ git diff --staged
+diff --git a/src/login.js b/src/login.js
+…
+-const message = &quot;メールアドレスは必須です&quot;;
++const message = &quot;メールアドレスを入力してください&quot;;
+
+# テストを実行してからマージを完了
+$ git commit
+[feature/login-validation e4f5a6b] Merge remote-tracking branch &#x27;origin/main&#x27; into feature/login-validation
+
+$ git push
+Enumerating objects: 7, done.
+…
+To https://github.com/example-org/team-app.git
+   a1b2c3d..c2d3e4f  feature/login-validation -&gt; feature/login-validation</code></pre><p>オプションなしのcommitはエディタを開きます。マージメッセージを確認して保存・終了すると、上の完了メッセージが表示されます。</p></div></details>
+<p>競合したすべてのファイルを修正してaddします。<code>status</code>で未解決のファイルがないことを確認し、commitでマージを完了します。</p>
+<h3>統合をいったん中止したいとき</h3>
+<pre>
+<code class="language-shell">git merge --abort</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>unmerged paths / both modifiedは未解決の競合です。add後のAll conflicts fixedは、解決済みとして登録された状態を示し、コードの正しさを保証するものではありません。テスト後のcommitで統合を完了します。</p><pre><code class="language-console">$ git merge --abort
+［表示なし：進行中のmergeを中止］</code></pre></div></details>
+<p>これは進行中のmergeを中止するコマンドです。マージ前に未コミットの編集があると、元の状態を復元できない場合があります。統合前にコミットするか、一時退避しておきます。rebase中の中止には別のコマンドが必要です。</p>
+</div>
+</section>
+<section id="undo" class="tile section tile-soft">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 10</p>
+<h2>間違えたときに変更を戻す</h2>
+<p>取り消し方は、まだ編集しただけなのか、ステージ済みなのか、コミット済み・共有済みなのかで変わります。まず <code>git status</code>と差分を確認します。以下は独立した場面の例で、順番に実行する手順ではありません。</p>
+<h3>addしたファイルを対象から外す</h3>
+<pre>
+<code class="language-shell">git restore --staged src/login.js</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>restore・reset --soft・merge --abortなどは、成功しても通常は無表示です。実行後はstatusやdiffで目的の状態になったか確認します。以下の例は、それぞれ独立した取り消し場面です。</p><pre><code class="language-console">$ git restore --staged src/login.js
+［表示なし：ステージを戻し、作業ファイルの編集は残す］</code></pre></div></details>
+<p>ステージだけをHEADの状態へ戻します。作業ファイルの編集は残るので、追加し直すことができます。</p>
+<h3>ファイルの未ステージの編集を破棄する</h3>
+<pre>
+<code class="language-shell">git diff -- src/login.js
+git restore src/login.js</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>restore・reset --soft・merge --abortなどは、成功しても通常は無表示です。実行後はstatusやdiffで目的の状態になったか確認します。以下の例は、それぞれ独立した取り消し場面です。</p><pre><code class="language-console">$ git diff -- src/login.js
+diff --git a/src/login.js b/src/login.js
+index 1111111..2222222 100644
+--- a/src/login.js
++++ b/src/login.js
+@@ -1,3 +1,4 @@
+ export function submit(email) {
++  if (!email) return false;
+…
+
+$ git restore src/login.js
+［表示なし：未ステージの編集を破棄］</code></pre></div></details>
+<p>作業ファイルをステージの内容へ戻します。未ステージの編集は失われるため、差分を見て不要だと確認してから使います。ステージ済みの変更はこの操作では消えません。未追跡ファイルの削除にも使えません。</p>
+<h3>まだpushしていない直前のコミットを作り直す</h3>
+<pre>
+<code class="language-shell">git reset --soft HEAD~1</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>restore・reset --soft・merge --abortなどは、成功しても通常は無表示です。実行後はstatusやdiffで目的の状態になったか確認します。以下の例は、それぞれ独立した取り消し場面です。</p><pre><code class="language-console">$ git reset --soft HEAD~1
+［表示なし：ブランチの位置を一つ前へ戻す。ステージ・作業ツリーは維持］</code></pre></div></details>
+<p>現在のブランチを一つ前のコミットへ戻し、変更内容はステージに残します。直前のコミットが未共有で、親コミットがある場合に限って使います。<code>--mixed</code>は変更を作業ツリーに残してステージを戻し、<code>--hard</code>は追跡済みファイルの編集も破棄し、一部の未追跡ファイルにも影響するため、安易に使わないでください。</p>
+<h3>既に共有したコミットを打ち消す</h3>
+<pre>
+<code class="language-shell">git log --oneline -10
+# mainを更新して、取り消し用のブランチを作成
+git switch main
+git pull --ff-only origin main
+git switch -c fix/revert-login-validation
+# abc1234は取り消す通常のコミットIDに置き換える
+git revert abc1234
+# 動作確認後にpushし、取り消しのPRを作成
+git push -u origin fix/revert-login-validation</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>restore・reset --soft・merge --abortなどは、成功しても通常は無表示です。実行後はstatusやdiffで目的の状態になったか確認します。以下の例は、それぞれ独立した取り消し場面です。</p><pre><code class="language-console">$ git log --oneline -10
+a1b2c3d ログイン時に必須項目の未入力を検証する
+b0c1d2e ログイン画面を追加
+…
+
+# mainを更新して、取り消し用のブランチを作成
+$ git switch main
+Switched to branch &#x27;main&#x27;
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+$ git pull --ff-only origin main
+From https://github.com/example-org/team-app
+ * branch            main       -&gt; FETCH_HEAD
+Updating b0c1d2e..d3e4f5a
+Fast-forward
+ README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ git switch -c fix/revert-login-validation
+Switched to a new branch &#x27;fix/revert-login-validation&#x27;
+
+# abc1234は取り消す通常のコミットIDに置き換える
+$ git revert abc1234
+[fix/revert-login-validation f5a6b7c] Revert &quot;ログイン時に必須項目の未入力を検証する&quot;
+ 2 files changed, 12 deletions(-)
+
+# 動作確認後にpushし、取り消しのPRを作成
+$ git push -u origin fix/revert-login-validation
+Enumerating objects: 7, done.
+…
+To https://github.com/example-org/team-app.git
+ * [new branch]      fix/revert-login-validation -&gt; fix/revert-login-validation
+branch &#x27;fix/revert-login-validation&#x27; set up to track &#x27;origin/fix/revert-login-validation&#x27;.</code></pre><p>revertは通常、コミットメッセージのエディタを開きます。内容を確認して保存・終了した後の表示例です。</p></div></details>
+<p>
+<code>revert</code>は元の履歴を残して、変更を打ち消す新しいコミットを作ります。競合が出た場合は修正・add後に <code>git revert --continue</code>、中止するなら <code>git revert --abort</code>を使います。マージコミットの取り消しには親の指定など追加の判断が必要なので、この例をそのまま使わず担当者と確認します。</p>
+<h3>急な別作業のため、編集中の変更を一時退避する</h3>
+<pre>
+<code class="language-shell">git stash push -u -m &quot;ログイン検証の作業途中&quot;
+git switch main
+# 別の作業が終わったら元のブランチへ戻る
+git switch feature/login-validation
+git stash list
+git stash pop</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>restore・reset --soft・merge --abortなどは、成功しても通常は無表示です。実行後はstatusやdiffで目的の状態になったか確認します。以下の例は、それぞれ独立した取り消し場面です。</p><pre><code class="language-console">$ git stash push -u -m &quot;ログイン検証の作業途中&quot;
+Saved working directory and index state On feature/login-validation: ログイン検証の作業途中
+
+$ git switch main
+Switched to branch &#x27;main&#x27;
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+# 別の作業が終わったら元のブランチへ戻る
+$ git switch feature/login-validation
+Switched to branch &#x27;feature/login-validation&#x27;
+Your branch is up to date with &#x27;origin/feature/login-validation&#x27;.
+
+$ git stash list
+stash@{0}: On feature/login-validation: ログイン検証の作業途中
+
+$ git stash pop
+On branch feature/login-validation
+Changes not staged for commit:
+        modified:   src/login.js
+
+no changes added to commit (use &quot;git add&quot; and/or &quot;git commit -a&quot;)
+Dropped refs/stash@{0} (0123456789abcdef0123456789abcdef01234567)</code></pre></div></details>
+<p>
+<code>-u</code>は未追跡ファイルも含めます（無視対象は含みません）。<code>pop</code>は最新の退避を適用し、成功したら退避一覧から削除します。競合が起きることもあるため、適用後にstatusで確認します。stashはローカルの一時退避で、GitHubへは送られません。</p>
+</div>
+</section>
+<section id="rules" class="tile section tile-light">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 11</p>
+<h2>チームで決めておきたいルール</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="決めることの一覧">
+<table>
+<thead>
+<tr>
+<th scope="col">決めること</th>
+<th scope="col">ルールの例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mainの扱い</td>
+<td>直接pushを制限し、PR・レビュー・CIを経由する。GitHubのルールでも保護する。</td>
+</tr>
+<tr>
+<td>作業の切り方</td>
+<td>一つのIssue・一つの目的を中心に、小さなPRを作る。</td>
+</tr>
+<tr>
+<td>レビュー</td>
+<td>誰に依頼するか、何人の承認が必要か、誰がマージするかを決める。</td>
+</tr>
+<tr>
+<td>履歴の扱い</td>
+<td>マージ方式とmainの取り込み方をそろえる。共有ブランチの履歴を書き換えない。</td>
+</tr>
+<tr>
+<td>秘密情報</td>
+<td>APIキーやパスワードをコミットしない。環境設定の実体は共有せず、必要ならサンプルを用意する。</td>
+</tr>
+<tr>
+<td>完了条件</td>
+<td>必要なテスト、説明、関連ドキュメントの更新まで含める。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>
+<code>.gitignore</code>は未追跡ファイルを無視するための設定です。既に追跡しているファイルや過去のコミットから秘密情報を消す機能ではありません。秘密情報をpushした場合は、まず該当キーを失効・再発行し、チームの手順に従って対応します。</p>
+<p>pushが拒否されたときに、すぐ <code>git push --force</code>を使うのは避けます。他の人のコミットを上書きする可能性があります。まずfetchして差分を調べ、履歴を書き換える必要がある場合はチームで合意してください。</p>
+</div>
+</section>
+<section id="practice" class="tile section tile-soft">
+<div class="tile-inner">
+<p class="section-eyebrow">CHAPTER 12</p>
+<h2>実践例と「こんなときどうする？」早見表</h2>
+<p>日常の作業は、次の流れにまとめられます。編集・テストとGitHubでのPR操作は、コメントの位置で行います。</p>
+<pre>
+<code class="language-shell">git status
+git switch main
+git pull --ff-only origin main
+git switch -c feature/login-validation
+
+# 実装・テストを編集し、動作確認を行う
+git diff
+git add src/login.js tests/login.test.js
+git diff --staged
+git commit -m &quot;ログイン時に必須項目の未入力を検証する&quot;
+git push -u origin feature/login-validation
+
+# GitHubでPR作成 → レビュー対応 → 承認・CI確認 → マージ
+# 以下はPRがmainへマージされた後だけ実行
+git switch main
+git pull --ff-only origin main
+git branch -d feature/login-validation
+git fetch --prune origin</code>
+</pre>
+<details class="terminal-example" open><summary>実行時の表示例</summary><div class="terminal-example-body"><p>この章は基本の流れを一巡する例です。マージ後のmainには、他の人の変更も含まれる場合があります。ブランチ削除が拒否されたら、強制削除の前にPRとmainへの反映を確認してください。</p><pre><code class="language-console">$ git status
+On branch main
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean
+
+$ git switch main
+Switched to branch &#x27;main&#x27;
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+$ git pull --ff-only origin main
+From https://github.com/example-org/team-app
+ * branch            main       -&gt; FETCH_HEAD
+Updating b0c1d2e..d3e4f5a
+Fast-forward
+ README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ git switch -c feature/login-validation
+Switched to a new branch &#x27;feature/login-validation&#x27;
+
+# 実装・テストを編集し、動作確認を行う
+$ git diff
+diff --git a/src/login.js b/src/login.js
+index 1111111..2222222 100644
+--- a/src/login.js
++++ b/src/login.js
+@@ -1,3 +1,4 @@
+ export function submit(email) {
++  if (!email) return false;
+…
+
+$ git add src/login.js tests/login.test.js
+［表示なし：指定したファイルの内容をステージ］
+
+$ git diff --staged
+diff --git a/src/login.js b/src/login.js
+index 1111111..2222222 100644
+--- a/src/login.js
++++ b/src/login.js
+@@ -1,3 +1,4 @@
+ export function submit(email) {
++  if (!email) return false;
+…
+
+$ git commit -m &quot;ログイン時に必須項目の未入力を検証する&quot;
+[feature/login-validation a1b2c3d] ログイン時に必須項目の未入力を検証する
+ 2 files changed, 12 insertions(+)
+
+$ git push -u origin feature/login-validation
+Enumerating objects: 7, done.
+…
+To https://github.com/example-org/team-app.git
+ * [new branch]      feature/login-validation -&gt; feature/login-validation
+branch &#x27;feature/login-validation&#x27; set up to track &#x27;origin/feature/login-validation&#x27;.
+
+# GitHubでPR作成 → レビュー対応 → 承認・CI確認 → マージ
+# 以下はPRがmainへマージされた後だけ実行
+$ git switch main
+Switched to branch &#x27;main&#x27;
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+$ git pull --ff-only origin main
+From https://github.com/example-org/team-app
+ * branch            main       -&gt; FETCH_HEAD
+Updating b0c1d2e..d3e4f5a
+Fast-forward
+ README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ git branch -d feature/login-validation
+Deleted branch feature/login-validation (was a1b2c3d).
+
+$ git fetch --prune origin
+From https://github.com/example-org/team-app
+ - [deleted]         (none)     -&gt; origin/feature/login-validation</code></pre></div></details>
+<p>
+<code>branch -d</code>は手元のブランチを削除します。SquashやRebaseで取り込むと、変更が反映されていても削除を拒否されることがあります。PRのマージとmainへの反映を確認し、必要な未共有コミットがない場合に限って <code>git branch -D feature/login-validation</code>を使います。</p>
+<p>GitHub上の作業ブランチは、PRのマージ後に画面から削除します。<code>fetch --prune</code>は削除済みリモートブランチの手元の参照を整理するもので、GitHub上のブランチやローカルの作業ブランチを削除する操作ではありません。</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="こんなときの一覧">
+<table>
+<thead>
+<tr>
+<th scope="col">こんなとき</th>
+<th scope="col">最初に行う操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>今どこで作業しているか分からない</td>
+<td>
+<code>git status</code>
+</td>
+</tr>
+<tr>
+<td>変更の中身を見たい</td>
+<td>
+<code>git diff</code> ／ <code>git diff --staged</code>
+</td>
+</tr>
+<tr>
+<td>別の機能に着手する</td>
+<td>mainを更新 → <code>git switch -c ブランチ名</code>
+</td>
+</tr>
+<tr>
+<td>変更を記録する</td>
+<td>
+<code>git add ファイル名</code> → <code>git commit</code>
+</td>
+</tr>
+<tr>
+<td>記録した変更を共有する</td>
+<td>
+<code>git push</code> → GitHubでPR</td>
+</tr>
+<tr>
+<td>サーバーの履歴を取得する</td>
+<td>
+<code>git fetch origin</code>
+</td>
+</tr>
+<tr>
+<td>手元のmainを更新する</td>
+<td>mainで <code>git pull --ff-only origin main</code>
+</td>
+</tr>
+<tr>
+<td>作業ブランチへmainを取り込む</td>
+<td>作業ブランチでfetch → <code>git merge origin/main</code>
+</td>
+</tr>
+<tr>
+<td>addを取り消す</td>
+<td>
+<code>git restore --staged ファイル名</code>
+</td>
+</tr>
+<tr>
+<td>共有済みの変更を打ち消す</td>
+<td>新しいブランチで <code>git revert コミットID</code> → PR</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>発展編として学ぶこと</h3>
+<p>基本の流れに慣れたら、<code>rebase</code>（コミットを別の基点に積み直す）、<code>cherry-pick</code>（特定のコミットを別のブランチに適用する）、forkからのPRへ進むとよいでしょう。履歴がどう変わるかを理解してから使うと、共同作業での混乱を減らせます。</p>
+</div>
+</section>
+<section class="tile section tile-light">
+<div class="tile-inner">
+<h2>参考資料</h2>
+<p>各操作の詳細や設定による違いは、公式ドキュメントを参照してください。</p>
+<ul class="link-list">
+<li>
+<a href="https://docs.github.com/en/get-started/using-github/github-flow">GitHub flow：チーム開発の流れ ↗</a>
+</li>
+<li>
+<a href="https://git-scm.com/docs">Git公式リファレンス：コマンド一覧 ↗</a>
+</li>
+<li>
+<a href="https://git-scm.com/docs/git-pull">git pull：取得と統合 ↗</a>
+</li>
+<li>
+<a href="https://git-scm.com/docs/git-restore">git restore：ファイルとステージの復元 ↗</a>
+</li>
+<li>
+<a href="https://git-scm.com/docs/git-reset">git reset：コミット位置の変更 ↗</a>
+</li>
+</ul>
+</div>
+</section>
+</main>
+<footer class="site-footer">
+<div class="footer-inner">
+<p>© 2026 yotalab</p>
+<div class="footer-links">
+<a href="../">技術解説の記事一覧</a>
+<a href="#">ページの先頭へ</a>
+<a href="../../../">Home</a>
+</div>
+</div>
+</footer>
+</body>
+</html>
